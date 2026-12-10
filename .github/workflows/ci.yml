@@ -31,9 +31,18 @@ jobs:
       # "tools" package no longer exists. Install the platform directly.
       - name: Ensure compile SDK platform is installed
         run: |
-          set -o pipefail
-          sdkmanager="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
-          yes | "$sdkmanager" "platforms;android-36" > /dev/null
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$sdkmanager" ]; then
+            echo "sdkmanager not found under $sdk" >&2
+            ls "$sdk" >&2 || true
+            exit 1
+          fi
+          "$sdkmanager" --list_installed | grep -q "platforms;android-36" \
+            || yes 2>/dev/null | "$sdkmanager" "platforms;android-36" > /dev/null
       - name: Run unit tests
         run: gradle :vexor-player:test --stacktrace
       - name: Build release artifact
