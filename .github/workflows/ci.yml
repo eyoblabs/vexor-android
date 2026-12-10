@@ -51,9 +51,15 @@ jobs:
       # would let an empty library ship.
       - name: Confirm the unit tests actually ran
         run: |
-          results="vexor-player/build/test-results/test"
-          test -d "$results" || { echo "No test results were produced" >&2; exit 1; }
-          total="$(grep -ho 'tests="[0-9]*"' "$results"/*.xml | tr -dc '0-9\n' | awk '{s+=$1} END {print s+0}')"
+          set -euo pipefail
+          files="$(find vexor-player/build -path '*test-results*' -name '*.xml' -print 2>/dev/null || true)"
+          if [ -z "$files" ]; then
+            echo "No test result XML was produced; the test sources may not be compiled" >&2
+            find vexor-player/build -maxdepth 4 -type d -name 'test-results' -print >&2 || true
+            exit 1
+          fi
+          echo "$files"
+          total="$(echo "$files" | xargs grep -ho 'tests="[0-9]*"' | tr -dc '0-9\n' | awk '{s+=$1} END {print s+0}')"
           echo "Executed $total tests"
           test "$total" -ge 10
 
