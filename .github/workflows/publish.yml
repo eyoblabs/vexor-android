@@ -27,18 +27,24 @@ jobs:
         with:
           gradle-version: current
 
-      - name: Verify the tag matches the declared version
+      # The version always comes from the build file. A tag push must also
+      # match it, so a mistyped tag cannot publish an unintended version.
+      - name: Resolve and verify the version
+        id: version
         run: |
-          tag="${GITHUB_REF_NAME#v}"
           declared="$(grep -oP '^version = "\K[^"]+' vexor-player/build.gradle.kts | head -1)"
           if [ -z "$declared" ]; then
             echo "Could not read version from vexor-player/build.gradle.kts" >&2
             exit 1
           fi
-          if [ "$tag" != "$declared" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match declared version $declared" >&2
-            exit 1
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "$tag" != "$declared" ]; then
+              echo "Tag $GITHUB_REF_NAME does not match declared version $declared" >&2
+              exit 1
+            fi
           fi
+          echo "version=$declared" >> "$GITHUB_OUTPUT"
           echo "Publishing $declared"
 
       # ubuntu-latest ships the Android SDK; android-actions/setup-android
@@ -100,11 +106,11 @@ jobs:
       - name: Verify the published artifact is resolvable
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          base="https://maven.pkg.github.com/eyoblabs/vexor-android/io/github/eyoblabs/vexor-player/$version"
-          for file in "vexor-player-$version.pom" "vexor-player-$version.aar"; do
-            code="$(curl -s -o /dev/null -w '%{http_code}' \
+          base="https://maven.pkg.github.com/eyoblabs/vexor-android/io/github/eyoblabs/vexor-player/$VERSION"
+          for file in "vexor-player-$VERSION.pom" "vexor-player-$VERSION.aar"; do
+            code="$(curl -sL -o /dev/null -w '%{http_code}' \
               -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "$base/$file")"
             echo "$file -> HTTP $code"
             test "$code" = "200" || exit 1
