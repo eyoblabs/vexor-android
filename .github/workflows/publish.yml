@@ -76,10 +76,24 @@ jobs:
           unzip -l /tmp/aar/classes.jar | grep -q "com/vexor/player/VexorPlaybackSession.class"
           echo "Artifact contains the library classes"
 
+      # GitHub Packages rejects re-uploading an existing version with HTTP 409.
+      # A rerun must not fail on that alone: the verification step below is what
+      # proves the coordinates resolve, so a partial upload still fails there.
       - name: Publish to GitHub Packages
-        run: gradle :vexor-player:publishReleasePublicationToGitHubPackagesRepository --stacktrace
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          gradle :vexor-player:publishReleasePublicationToGitHubPackagesRepository --stacktrace 2>&1 | tee /tmp/publish.log
+          status="${PIPESTATUS[0]}"
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if grep -q "status code 409" /tmp/publish.log; then
+            echo "This version already exists in the registry; verifying it instead"
+            exit 0
+          fi
+          exit "$status"
 
       # Proves consumers can actually fetch what the publish step uploaded,
       # rather than trusting that the task exited zero.
