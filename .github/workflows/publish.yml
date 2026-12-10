@@ -19,11 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
@@ -42,10 +41,42 @@ jobs:
           fi
           echo "Publishing $declared"
 
+      # ubuntu-latest ships the Android SDK; android-actions/setup-android
+      # currently fails on the image's cmdline-tools because the legacy
+      # "tools" package no longer exists. Install the platform directly.
+      - name: Ensure compile SDK platform is installed
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$sdkmanager" ]; then
+            echo "sdkmanager not found under $sdk" >&2
+            ls "$sdk" >&2 || true
+            exit 1
+          fi
+          "$sdkmanager" --list_installed | grep -q "platforms;android-36" \
+            || yes 2>/dev/null | "$sdkmanager" "platforms;android-36" > /dev/null
+
       - name: Run unit tests
-        run: gradle :vexor-player:test
+        run: gradle :vexor-player:test --stacktrace
+
+      # Never publish an artifact that was not proven to contain the library.
+      - name: Build release artifact
+        run: gradle :vexor-player:assembleRelease --stacktrace
+
+      - name: Verify the artifact contains the library classes
+        run: |
+          aar="vexor-player/build/outputs/aar/vexor-player-release.aar"
+          test -f "$aar" || { echo "Missing $aar" >&2; exit 1; }
+          rm -rf /tmp/aar && mkdir -p /tmp/aar
+          unzip -o -q "$aar" classes.jar -d /tmp/aar
+          unzip -l /tmp/aar/classes.jar | grep -q "com/vexor/player/VexorPlaybackController.class"
+          unzip -l /tmp/aar/classes.jar | grep -q "com/vexor/player/VexorPlaybackSession.class"
+          echo "Artifact contains the library classes"
 
       - name: Publish to GitHub Packages
-        run: gradle :vexor-player:publishReleasePublicationToGitHubPackagesRepository
+        run: gradle :vexor-player:publishReleasePublicationToGitHubPackagesRepository --stacktrace
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
