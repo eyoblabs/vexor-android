@@ -23,10 +23,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
+      # ubuntu-latest ships the Android SDK; android-actions/setup-android
+      # currently fails on the image's cmdline-tools because the legacy
+      # "tools" package no longer exists. Install the platform directly.
+      - name: Ensure compile SDK platform is installed
+        run: |
+          set -o pipefail
+          sdkmanager="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$sdkmanager" "platforms;android-36" > /dev/null
       - name: Run unit tests
         run: gradle :vexor-player:test --stacktrace
       - name: Build release artifact
