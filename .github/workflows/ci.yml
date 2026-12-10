@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -43,10 +43,33 @@ jobs:
           fi
           "$sdkmanager" --list_installed | grep -q "platforms;android-36" \
             || yes 2>/dev/null | "$sdkmanager" "platforms;android-36" > /dev/null
+
       - name: Run unit tests
         run: gradle :vexor-player:test --stacktrace
+
+      # A green test task with no compiled tests is worse than a red one: it
+      # would let an empty library ship.
+      - name: Confirm the unit tests actually ran
+        run: |
+          results="vexor-player/build/test-results/test"
+          test -d "$results" || { echo "No test results were produced" >&2; exit 1; }
+          total="$(grep -ho 'tests="[0-9]*"' "$results"/*.xml | tr -dc '0-9\n' | awk '{s+=$1} END {print s+0}')"
+          echo "Executed $total tests"
+          test "$total" -ge 10
+
       - name: Build release artifact
         run: gradle :vexor-player:assembleRelease --stacktrace
+
+      - name: Verify the artifact contains the library classes
+        run: |
+          aar="vexor-player/build/outputs/aar/vexor-player-release.aar"
+          test -f "$aar" || { echo "Missing $aar" >&2; exit 1; }
+          rm -rf /tmp/aar && mkdir -p /tmp/aar
+          unzip -o -q "$aar" classes.jar -d /tmp/aar
+          unzip -l /tmp/aar/classes.jar | grep -q "com/vexor/player/VexorPlaybackController.class"
+          unzip -l /tmp/aar/classes.jar | grep -q "com/vexor/player/VexorPlaybackSession.class"
+          echo "Artifact contains the library classes"
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

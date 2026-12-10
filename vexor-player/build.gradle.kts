@@ -15,14 +15,6 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
-    sourceSets.named("main") {
-        kotlin.directories += "src/main/kotlin"
-    }
-
-    sourceSets.named("test") {
-        kotlin.directories += "src/test/kotlin"
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
