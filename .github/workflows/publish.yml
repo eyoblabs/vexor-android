@@ -80,3 +80,19 @@ jobs:
         run: gradle :vexor-player:publishReleasePublicationToGitHubPackagesRepository --stacktrace
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Proves consumers can actually fetch what the publish step uploaded,
+      # rather than trusting that the task exited zero.
+      - name: Verify the published artifact is resolvable
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          base="https://maven.pkg.github.com/eyoblabs/vexor-android/io/github/eyoblabs/vexor-player/$version"
+          for file in "vexor-player-$version.pom" "vexor-player-$version.aar"; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' \
+              -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "$base/$file")"
+            echo "$file -> HTTP $code"
+            test "$code" = "200" || exit 1
+          done
+          echo "Published artifact is downloadable from GitHub Packages"
