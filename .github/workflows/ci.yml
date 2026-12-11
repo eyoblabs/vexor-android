@@ -24,8 +24,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: current
+
       # ubuntu-latest ships the Android SDK; android-actions/setup-android
       # currently fails on the image's cmdline-tools because the legacy
       # "tools" package no longer exists. Install the platform directly.
@@ -45,7 +44,7 @@ jobs:
             || yes 2>/dev/null | "$sdkmanager" "platforms;android-36" > /dev/null
 
       - name: Run unit tests
-        run: gradle :vexor-player:test --stacktrace
+        run: ./gradlew :vexor-player:test --stacktrace
 
       # A green test task with no compiled tests is worse than a red one: it
       # would let an empty library ship.
@@ -64,7 +63,7 @@ jobs:
           test "$total" -ge 10
 
       - name: Build release artifact
-        run: gradle :vexor-player:assembleRelease --stacktrace
+        run: ./gradlew :vexor-player:assembleRelease --stacktrace
 
       - name: Verify the artifact contains the library classes
         run: |

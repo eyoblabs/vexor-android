@@ -24,8 +24,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: current
 
       # The version always comes from the build file. A tag push must also
       # match it, so a mistyped tag cannot publish an unintended version.
@@ -66,11 +64,11 @@ jobs:
             || yes 2>/dev/null | "$sdkmanager" "platforms;android-36" > /dev/null
 
       - name: Run unit tests
-        run: gradle :vexor-player:test --stacktrace
+        run: ./gradlew :vexor-player:test --stacktrace
 
       # Never publish an artifact that was not proven to contain the library.
       - name: Build release artifact
-        run: gradle :vexor-player:assembleRelease --stacktrace
+        run: ./gradlew :vexor-player:assembleRelease --stacktrace
 
       - name: Verify the artifact contains the library classes
         run: |
