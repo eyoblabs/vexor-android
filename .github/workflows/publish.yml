@@ -23,7 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # The version always comes from the build file. A tag push must also
       # match it, so a mistyped tag cannot publish an unintended version.
