@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/eyoblabs/vexor-android/actions/workflows/ci.yml/badge.svg)](https://github.com/eyoblabs/vexor-android/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/eyoblabs/vexor-android?sort=semver)](https://github.com/eyoblabs/vexor-android/releases)
+[![JitPack](https://jitpack.io/v/eyoblabs/vexor-android.svg)](https://jitpack.io/#eyoblabs/vexor-android)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Native adaptive HLS playback built on AndroidX Media3. The library accepts the `manifest_url` returned by your application server and refreshes playback access before VEXOR's five-minute token expires.
@@ -32,7 +33,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.eyoblabs.vexor-android:vexor-player:0.1.1")
+    implementation("com.github.eyoblabs:vexor-android:0.1.1")
 }
 ```
 

@@ -114,3 +114,24 @@ jobs:
             test "$code" = "200" || exit 1
           done
           echo "Published artifact is downloadable from GitHub Packages"
+
+      # The local Maven repository produces the exact POM, AAR, sources jar,
+      # and module metadata consumers resolve. Attach them to the GitHub
+      # release so the artifacts are inspectable without a registry token.
+      - name: Stage downloadable artifacts
+        run: |
+          ./gradlew :vexor-player:publishToMavenLocal --stacktrace
+          mkdir -p dist
+          find "$HOME/.m2/repository/io/github/eyoblabs/vexor-player" -type f \
+            \( -name '*.aar' -o -name '*.pom' -o -name '*.jar' -o -name '*.module' \) \
+            -exec cp {} dist/ \;
+          ls -l dist
+          test -n "$(find dist -name '*.aar' -print -quit)"
+
+      - name: Attach artifacts to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*
+
