@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Added credential-free JitPack distribution: `com.github.eyoblabs.vexor-android:vexor-player:0.1.1`.
+- Each GitHub release now attaches the AAR, sources jar, POM, and Gradle module metadata.
+- Documented both installation paths, private vulnerability reporting, and the contribution/release process.
+- No playback behavior changes.
+
 ## 0.1.0
 
 - Initial release of the VEXOR Android playback library.
